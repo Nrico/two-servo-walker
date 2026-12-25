@@ -1,0 +1,13 @@
+partdown 2
+part "Foam tape pad" {
+  // Holds the board and keeps its solder joints off the frame.
+  material "Foam tape" (density: 0.0003 g/mm3)
+  color "#8f8a80"
+  bought
+  designation "Double-sided foam tape, 1 mm thick, 14 x 26 mm"
+  param thick: length = 1 in 0.5..2 "Thickness"
+  sketch plan on yz { outline = rect(14, 26, center: [0, 17]) }
+  pad = extrude(plan, thick)
+  frame back = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame front = place(origin: [thick, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

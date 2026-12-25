@@ -1,0 +1,46 @@
+partdown 2
+part "Micro servo (SG90 size)" {
+  // Origin is on the output shaft's axis, at the bottom of the case. Z runs up the shaft.
+  // rough: a typical 9 g servo. Copies differ by a few tenths, so measure yours and change these.
+  material "ABS"
+  mass 9 g
+  com [5, 0, 11]
+  color "#3f7fc4"
+  bought
+  designation "SG90-size 9 g micro servo, 180 degree, with horns and screws"
+
+  param case_l: length = 22.8 in 21..25 "Case length"
+  param case_w: length = 12.2 in 11..13.5 "Case width"
+  param case_h: length = 22.7 in 20..26 "Case height"
+  param shaft_in: length = 5.9 in 5..7 "Shaft to nearest end"
+  param ear_l: length = 32.2 in 30..34 "Length over the ears"
+  param ear_z: length = 15.9 in 14..19 "Bottom of the ears"
+  param ear_t: length = 2.5 in 1.5..3 "Ear thickness"
+  param screw_gap: length = 27.8 in 26..29 "Ear screw spacing"
+  param horn_z: length = 27 in 25..30 "Bottom of the horn's hub"
+  let mid = case_l / 2 - shaft_in
+
+  // The motor and gear case.
+  sketch case_plan on xy { outline = rect(case_l, case_w, center: [mid, 0], corner: 0.6) }
+  case = extrude(case_plan, case_h)
+  // The ears that the mounting screws go through.
+  sketch ear_plan on xy(ear_z) { outline = rect(ear_l, case_w, center: [mid, 0], corner: 0.8) }
+  ears = extrude(ear_plan, ear_t)
+  ear_holes = hole(ears.top.near([mid - screw_gap / 2, 0, ear_z + ear_t]), at: [[mid - screw_gap / 2, 0], [mid + screw_gap / 2, 0]], d: 2.2)
+  // The round housing over the last gear.
+  sketch dome_plan on xy(case_h) { outline = circle(d: 11.6) + circle(d: 5.4, center: [6.6, 0]) }
+  dome = extrude(dome_plan, 4)
+  // The splined shaft, drawn plain.
+  sketch shaft_plan on xy(case_h + 4) { outline = circle(d: 4.6) }
+  shaft = extrude(shaft_plan, 2.4)
+  // The hole in the shaft for the horn's middle screw.
+  shaft_hole = hole(shaft.end, at: [0, 0], d: 1.7, depth: 6)
+  color shaft "#f2efe6"
+  color dome "#3772b4"
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame drive = place(origin: [0, 0, horn_z], z: [0, 0, 1], x: [1, 0, 0])
+  frame shaft_tip = place(origin: [0, 0, horn_z + 2.9], z: [0, 0, 1], x: [1, 0, 0])
+  frame ear_front = place(origin: [mid - screw_gap / 2, 0, ear_z + ear_t], z: [0, 0, 1], x: [1, 0, 0])
+  frame ear_rear = place(origin: [mid + screw_gap / 2, 0, ear_z + ear_t], z: [0, 0, 1], x: [1, 0, 0])
+}

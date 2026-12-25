@@ -1,0 +1,35 @@
+partdown 2
+part "Controller board (D1 mini size)" {
+  // A D1 mini, S3 mini or any other board of that footprint. Origin is the middle of the lower edge, on the back.
+  // Its back faces -X, and the USB socket is at the top.
+  // rough: only the outline, the chip's can, the pins and the socket are drawn.
+  material "FR4" (density: 0.00185 g/mm3)
+  mass 5 g
+  color "#2f8f83"
+  bought
+  designation "ESP32-S3 or ESP8266 board, D1 mini size, USB-C"
+
+  param wide: length = 25.6 in 17..30 "Board width"
+  param tall: length = 34.2 in 20..56 "Board length"
+  param thick: length = 1.6 in 0.8..2 "Board thickness"
+
+  sketch plan on yz { outline = rect(wide, tall, center: [0, tall / 2], corner: 2) }
+  pcb = extrude(plan, thick)
+  // The radio module.
+  sketch can_plan on yz(thick) { outline = rect(12, 15, center: [0, 9.5], corner: 0.6) }
+  can = extrude(can_plan, 2.6)
+  // The USB socket, whose mouth is at the top.
+  sketch usb_plan on yz(thick) { outline = rect(9, 7.4, center: [0, tall - 2.9], corner: 0.4) }
+  usb = extrude(usb_plan, 3.2)
+  // The two rows of pins.
+  sketch strip_plan on yz(thick) { strips = rect(2.4, 20, center: [-11.4, 16]) + rect(2.4, 20, center: [11.4, 16]) }
+  strips = extrude(strip_plan, 2.4)
+  sketch pin_plan on yz(thick) { pins = repeat(rect(0.64, 0.64), at: row(from: [-11.4, 7.3], to: [-11.4, 24.7], count: 8)) + repeat(rect(0.64, 0.64), at: row(from: [11.4, 7.3], to: [11.4, 24.7], count: 8)) }
+  pins = extrude(pin_plan, 8.4)
+  color can "#c9ccd1"
+  color usb "#c9ccd1"
+  color strips "#55585e"
+  color pins "#d9b45b"
+
+  frame back = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+}

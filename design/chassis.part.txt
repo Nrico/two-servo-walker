@@ -1,0 +1,70 @@
+partdown 2
+part "Chassis" {
+  // One flat print. It holds both servos leaning toward each other, and the board standing between them.
+  // World axes: Z is up from the desk, and the front is -Y.
+  material "PLA"
+  color "#e8a13a"
+  made by print(walls: 3, infill: 25)
+  or made by print(walls: 3, infill: 25), material "PETG"
+
+  use servo = part("servo.part")
+  param lean: angle = 18 in 8..28 "Servo lean"
+  param hubs: length = 90 in 84..104 "Between the servo axes"
+  param hub_z: length = 40 in 36..46 "Height where that is measured"
+  param drop: length = 22.1 in 18..24 "Servo base below that point"
+  param play: length = 0.3 in 0.1..0.6 "Play around the servos"
+  param plate: length = 2.2 in 1.6..4 "Back plate thickness"
+  param pilot: length = 1.6 in 1.3..2 "Pilot hole for servo screws"
+  let half = servo.case_w / 2 + 0.2
+  let s = sin(lean)
+  let c = cos(lean)
+  let oy = -hubs / 2 - drop * s
+  let oz = hub_z - drop * c
+  // A point given along the servo's length and up its shaft.
+  let at_servo = formula(u, v, is: [oy + u * c + v * s, oz - u * s + v * c])
+  let near_end = -servo.shaft_in - play
+  let far_end = servo.case_l - servo.shaft_in + play
+  let ear_top = servo.ear_z
+
+  // The back plate: a shield behind each servo, and the mast for the board.
+  sketch plate_plan on yz(-half - plate) {
+    shield = polygon([at_servo(-12.5, 6), at_servo(-12.5, 17), at_servo(-6, 24.5), at_servo(13, 24.5), at_servo(24, 16), at_servo(24, 3), at_servo(17, 0.4), at_servo(-5, 0.4)], corner: 3.5)
+    mast = polygon([[-33, 14.4], [33, 14.4], [31, 25], [17, 36], [17, 50], [-17, 50], [-17, 36], [-31, 25]], corner: [0, 0, 3, 5, 3, 3, 5, 3])
+    windows = circle(d: 11, center: at_servo(5.5, 8)) + slot(from: [-22.6, 21], to: [-20.8, 25], width: 4)
+    ties = repeat(rect(2, 4.4, corner: 0.6), at: [[-14.2, 22], [14.2, 22], [-14.2, 40], [14.2, 40]])
+    light = slot(from: [0, 22], to: [0, 40], width: 9)
+    outline = round(shield + mirror(shield, across: y) + mast, 1.2) - windows - mirror(windows, across: y) - ties - light
+  }
+  back = extrude(plate_plan, plate)
+
+  // Two posts carry each servo's ears. The nose post stops short, to let the servo's wire out.
+  sketch post_plan on yz(-half) {
+    nose = polygon([at_servo(-12.5, 8.5), at_servo(-12.5, ear_top), at_servo(near_end, ear_top), at_servo(near_end, 8.5)], corner: [1.5, 0.4, 0.4, 0.4])
+    tail = polygon([at_servo(far_end, 1.6), at_servo(far_end, ear_top), at_servo(24, ear_top), at_servo(24, 3)], corner: [0.4, 0.4, 0.8, 0.4])
+    outline = nose + tail + mirror(nose, across: y) + mirror(tail, across: y)
+  }
+  posts = extrude(post_plan, 2 * half)
+
+  // The sill stiffens the middle, and the board stands on it.
+  sketch sill_plan on yz(-half) { sill = rect(66, 2.4, center: [0, 15.6]) }
+  sill = extrude(sill_plan, 2 * half - 2)
+
+  // Pilot holes for the servos' own screws.
+  frame ear_a = place(origin: [0, oy + (servo.case_l / 2 - servo.shaft_in - servo.screw_gap / 2) * c + ear_top * s, oz - (servo.case_l / 2 - servo.shaft_in - servo.screw_gap / 2) * s + ear_top * c], z: [0, s, c])
+  frame ear_b = place(origin: [0, oy + (servo.case_l / 2 - servo.shaft_in + servo.screw_gap / 2) * c + ear_top * s, oz - (servo.case_l / 2 - servo.shaft_in + servo.screw_gap / 2) * s + ear_top * c], z: [0, s, c])
+  sketch pilot_a_plan on ear_a { outline = circle(d: pilot) }
+  pilot_a = cut(pilot_a_plan, depth: 6)
+  sketch pilot_b_plan on ear_b { outline = circle(d: pilot) }
+  pilot_b = cut(pilot_b_plan, depth: 9)
+  rear_pilots = mirror(pilot_a + pilot_b, across: xz)
+
+  // A notch in each inner post for the servo's wire.
+  sketch notch_plan on yz(half) { notch = polygon([at_servo(far_end - 2, 6), at_servo(far_end - 2, 11), at_servo(26, 11), at_servo(26, 6)]) }
+  notch = cut(notch_plan, depth: 3)
+  rear_notch = mirror(notch, across: xz)
+
+  frame front_servo = place(origin: [0, oy, oz], z: [0, s, c], x: [0, c, -s])
+  frame rear_servo = place(origin: [0, -oy, oz], z: [0, -s, c], x: [0, -c, -s])
+  frame board_seat = place(origin: [-half, 0, 16.8], z: [1, 0, 0], x: [0, 1, 0])
+  frame print_bed = place(back.start, at: [0, 0])
+}

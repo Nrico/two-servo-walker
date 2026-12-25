@@ -1,0 +1,18 @@
+partdown 2
+part "Small self-tapping screw" {
+  // The screws that come in the servo's bag. Origin is under the head, and the shank runs down.
+  material "1018 steel"
+  color "#a9adb3"
+  bought
+  designation ""
+  param long: length = 6 in 3..12 "Length"
+  param head: length = 3.8 in 3..5 "Head diameter"
+  sketch head_plan on xy { outline = circle(d: head) }
+  cap = extrude(head_plan, 1.2)
+  sketch slot_plan on cap.top { cross = rect(2.2, 0.5) + rect(0.5, 2.2) }
+  drive = cut(slot_plan, depth: 0.6)
+  sketch shank_plan on xy { outline = circle(d: 1.9) }
+  shank = extrude(shank_plan, long, down: true)
+  tip = chamfer(edges(shank.end, shank.sides), 0.7)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

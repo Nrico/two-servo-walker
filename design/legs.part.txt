@@ -1,0 +1,60 @@
+partdown 2
+part "Leg pair" {
+  // One arch with a foot at each end. Print two: the rear pair is the same part turned round.
+  // Origin is on the servo's axis, and Z runs up that axis. The robot's middle is toward +Y.
+  material "PLA"
+  color "#2f6f73"
+  made by print(walls: 3, infill: 25)
+  or made by print(walls: 3, infill: 25), material "PETG"
+
+  use horn = part("horn.part")
+  use chassis = part("chassis.part")
+  use servo = part("servo.part")
+  param track: length = 54 in 44..58 "Foot to middle"
+  param ahead: length = 6 in 0..14 "Feet ahead of the hub"
+  param thick: length = 6 in 4..8 "Leg thickness"
+  param foot_r: length = 3.5 in 2.5..5 "Foot radius"
+  param horn_play: length = 0.2 in 0.05..0.5 "Play around the horn"
+  let s = sin(chassis.lean)
+  let c = cos(chassis.lean)
+  let down = chassis.hub_z - foot_r
+  let foot_y = down * s - ahead * c
+  let foot_z = -ahead * s - down * c
+  let floor = servo.horn_z + horn.tall - chassis.drop
+  let under = floor - horn.thick - 0.2
+  let bed_y = foot_y + thick / 2
+
+  // The arch, drawn flat so its layers run along the legs.
+  sketch arch_plan on xz(-bed_y) {
+    thigh = slot(from: [0, under + 3.2], to: [43, under + 9], width: 6.4, end_width: 8)
+    shin = slot(from: [43, under + 9], to: [track, foot_z], width: 8, end_width: 2 * foot_r)
+    outline = round(thigh + shin + mirror(thigh + shin, across: y), 4)
+  }
+  arch = extrude(arch_plan, thick)
+
+  // The hub that wraps the servo's horn.
+  sketch hub_plan on xz(-bed_y) { outline = polygon([[-18.6, under], [18.6, under], [18.6, under + 3.6], [12, under + 6.4], [-12, under + 6.4], [-18.6, under + 3.6]], corner: [1, 1, 1.5, 3, 3, 1.5]) }
+  hub = extrude(hub_plan, bed_y + 5.8)
+
+  // The pocket for the two-arm horn, open below.
+  sketch horn_plan on xy(floor) {
+    up = slot(from: [0, 0], to: [horn.reach / 2 - horn.tip / 2, 0], width: horn.wide + 2 * horn_play, end_width: horn.tip + 2 * horn_play)
+    ring = circle(d: 7 + 2 * horn_play)
+    outline = up + mirror(up, across: y) + ring
+  }
+  horn_pocket = cut(horn_plan, depth: 10)
+
+  // The middle screw goes in from above, and two small ones hold the horn.
+  frame axis_top = place(origin: [0, 0, under + 6.4], z: [0, 0, 1])
+  middle_hole = hole(axis_top, at: [0, 0], d: 5)
+  frame horn_floor = place(origin: [0, 0, floor], z: [0, 0, -1])
+  sketch horn_screw_plan on horn_floor { outline = repeat(circle(d: 1.5), at: [[10.5, 0], [-10.5, 0]]) }
+  horn_screws = cut(horn_screw_plan, depth: 8)
+
+  // Eased edges make the feet nearly round and the legs kinder to touch.
+  soft_bed = chamfer(edges(arch.start), 1)
+  soft_top = chamfer(edges(arch.end, arch.sides), 1)
+
+  frame seat = place(origin: [0, 0, floor], z: [0, 0, 1], x: [0, 1, 0])
+  frame print_bed = place(arch.start, at: [0, 0])
+}
